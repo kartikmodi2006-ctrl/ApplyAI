@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "XniTqj0Sq_MgTW8io-gLV"
+uri = "file://artifacts/mobile/assets/images/icon.png"
+type = "image"
+title = "applyai app icon"
