@@ -21,6 +21,7 @@ export default function HistoryScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { entries, deleteEntry, clearAll } = useHistory();
+  const withLetters = entries.filter(e => e.coverLetterVersions?.length > 0);
   const { setJobDesc, setResume, setAnalysis, setCoverLetter } = useAnalysis();
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
@@ -74,6 +75,19 @@ export default function HistoryScreen() {
           <View style={{ width: 60 }} />
         )}
       </View>
+      {withLetters.length > 0 && (
+        <TouchableOpacity
+          style={[styles.clBanner, { backgroundColor: `${"#4ADE80"}10`, borderBottomColor: `${"#4ADE80"}25` }]}
+          onPress={() => router.push("/cover-letters")}
+          activeOpacity={0.8}
+        >
+          <Feather name="mail" size={13} color="#4ADE80" />
+          <Text style={[styles.clBannerText, { color: "#4ADE80" }]}>
+            Cover Letter Library — {withLetters.length} {withLetters.length === 1 ? "job" : "jobs"} with saved drafts
+          </Text>
+          <Feather name="arrow-right" size={13} color="#4ADE80" />
+        </TouchableOpacity>
+      )}
 
       <ScrollView
         style={styles.flex}
@@ -155,4 +169,6 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   startBtnText: { fontSize: 14, fontFamily: "Inter_700Bold" },
+  clBanner: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1 },
+  clBannerText: { flex: 1, fontSize: 12, fontFamily: "Inter_500Medium" },
 });

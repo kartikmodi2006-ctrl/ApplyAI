@@ -46,13 +46,14 @@ export default function ResultsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { analysis, jobDesc, resume, coverLetter, setCoverLetter, reset } = useAnalysis();
-  const { saveEntry } = useHistory();
+  const { saveEntry, addCoverLetterVersion } = useHistory();
   const { addJob } = useTracker();
   const [activeTab, setActiveTab] = useState<Tab>("overview");
   const [loadingCover, setLoadingCover] = useState(false);
   const [copiedKey, setCopiedKey] = useState("");
   const [tracked, setTracked] = useState(false);
   const savedRef = useRef(false);
+  const entryIdRef = useRef<string | null>(null);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const botPad = Platform.OS === "web" ? 34 : insets.bottom;
@@ -60,7 +61,8 @@ export default function ResultsScreen() {
   useEffect(() => {
     if (!analysis || savedRef.current) return;
     savedRef.current = true;
-    saveEntry({ jobTitle: extractJobTitle(jobDesc), jobDesc, resume, analysis, coverLetter: "" });
+    saveEntry({ jobTitle: extractJobTitle(jobDesc), jobDesc, resume, analysis, coverLetter: "" })
+      .then(id => { entryIdRef.current = id; });
   }, [analysis, jobDesc, resume, saveEntry]);
 
   if (!analysis) { router.replace("/"); return null; }
@@ -94,7 +96,9 @@ export default function ResultsScreen() {
       const data = await generateCoverLetter(jobDesc, resume, analysis.topStrengths);
       setCoverLetter(data.coverLetter);
       if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      saveEntry({ jobTitle: extractJobTitle(jobDesc), jobDesc, resume, analysis, coverLetter: data.coverLetter });
+      if (entryIdRef.current) {
+        addCoverLetterVersion(entryIdRef.current, data.coverLetter);
+      }
     } catch {
       Alert.alert("Error", "Failed to generate cover letter. Please try again.");
     } finally {

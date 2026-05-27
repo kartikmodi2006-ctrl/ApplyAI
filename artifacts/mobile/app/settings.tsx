@@ -182,6 +182,14 @@ export default function SettingsScreen() {
             value={`${jobs.length} jobs`}
             onPress={() => router.push("/tracker")}
           />
+          <SettingsRow
+            icon="mail"
+            label="Cover Letter Library"
+            sublabel="All versions across every job"
+            iconColor="#4ADE80"
+            value={`${entries.filter(e => e.coverLetterVersions?.length > 0).length} jobs`}
+            onPress={() => router.push("/cover-letters")}
+          />
         </View>
 
         {/* Tools section */}
