@@ -188,6 +188,13 @@ export default function SettingsScreen() {
         <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>TOOLS</Text>
         <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius }]}>
           <SettingsRow
+            icon="file-text"
+            label="Resume Score"
+            sublabel="Objective health score — no job needed"
+            iconColor="#E8FF47"
+            onPress={() => router.push("/resume-score")}
+          />
+          <SettingsRow
             icon="edit-3"
             label="Bullet Rewriter"
             sublabel="Tailor resume bullets to any job"

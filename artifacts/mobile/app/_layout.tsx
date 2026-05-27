@@ -57,6 +57,7 @@ export default function RootLayout() {
                       <Stack.Screen name="linkedin" />
                       <Stack.Screen name="email" />
                       <Stack.Screen name="settings" />
+                      <Stack.Screen name="resume-score" />
                     </Stack>
                   </AnalysisProvider>
                 </HistoryProvider>

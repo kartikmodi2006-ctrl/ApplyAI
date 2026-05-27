@@ -184,6 +184,21 @@ export default function InputScreen() {
           </Text>
           <Feather name="arrow-right" size={16} color={ready ? colors.primaryForeground : colors.mutedForeground} />
         </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.resumeScoreBtn, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius }]}
+          onPress={() => { if (Platform.OS !== "web") Haptics.selectionAsync(); router.push("/resume-score"); }}
+          activeOpacity={0.8}
+        >
+          <View style={[styles.resumeScoreIcon, { backgroundColor: `${colors.primary}15` }]}>
+            <Feather name="file-text" size={15} color={colors.primary} />
+          </View>
+          <View style={styles.resumeScoreContent}>
+            <Text style={[styles.resumeScoreTitle, { color: colors.foreground }]}>Score my resume</Text>
+            <Text style={[styles.resumeScoreSub, { color: colors.mutedForeground }]}>No job posting needed — get an objective health score</Text>
+          </View>
+          <Feather name="chevron-right" size={15} color={colors.mutedForeground} />
+        </TouchableOpacity>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -218,4 +233,9 @@ const styles = StyleSheet.create({
   errorText: { fontSize: 13, fontFamily: "Inter_400Regular", flex: 1 },
   btn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 16, marginTop: 4 },
   btnText: { fontSize: 14, fontFamily: "Inter_700Bold", letterSpacing: 0.5 },
+  resumeScoreBtn: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderWidth: 1, marginTop: 10 },
+  resumeScoreIcon: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  resumeScoreContent: { flex: 1 },
+  resumeScoreTitle: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  resumeScoreSub: { fontSize: 11, fontFamily: "Inter_400Regular", marginTop: 2 },
 });

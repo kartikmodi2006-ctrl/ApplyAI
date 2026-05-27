@@ -50,6 +50,16 @@ export async function optimizeLinkedIn(jobDesc: string, resume: string, strength
   return res.json();
 }
 
+export async function scoreResume(resume: string) {
+  const res = await fetch(`${BASE}/api/resume-score`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ resume }),
+  });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "Resume scoring failed");
+  return res.json();
+}
+
 export async function generateFollowUpEmail(
   stage: string,
   jobDesc: string,
