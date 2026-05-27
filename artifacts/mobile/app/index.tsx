@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import React, { useRef } from "react";
+import React, { useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -13,30 +13,36 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { useAnalysis } from "@/context/AnalysisContext";
+import { useHistory } from "@/context/HistoryContext";
 import * as Haptics from "expo-haptics";
 import { Feather } from "@expo/vector-icons";
-import { useState } from "react";
 
 export default function InputScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { jobDesc, setJobDesc, resume, setResume } = useAnalysis();
+  const { entries } = useHistory();
   const [error, setError] = useState("");
   const resumeRef = useRef<TextInput>(null);
+
+  const topPad = Platform.OS === "web" ? 67 : insets.top;
+  const botPad = Platform.OS === "web" ? 34 : insets.bottom;
 
   function handleAnalyze() {
     if (!jobDesc.trim() || !resume.trim()) {
       setError("Please paste both the job description and your resume.");
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       return;
     }
     setError("");
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     router.push("/analyzing");
   }
 
-  const topPad = Platform.OS === "web" ? 67 : insets.top;
-  const botPad = Platform.OS === "web" ? 34 : insets.bottom;
+  function handleHistory() {
+    if (Platform.OS !== "web") Haptics.selectionAsync();
+    router.push("/history");
+  }
 
   return (
     <KeyboardAvoidingView
@@ -52,9 +58,12 @@ export default function InputScreen() {
         {/* Header */}
         <View style={styles.header}>
           <Text style={[styles.logo, { color: colors.primary }]}>▲ APPLYAI</Text>
-          <View style={[styles.badge, { borderColor: colors.border }]}>
-            <Text style={[styles.badgeText, { color: colors.mutedForeground }]}>AI-POWERED</Text>
-          </View>
+          <TouchableOpacity onPress={handleHistory} style={[styles.historyBtn, { borderColor: colors.border }]}>
+            <Feather name="clock" size={13} color={colors.mutedForeground} />
+            <Text style={[styles.historyText, { color: colors.mutedForeground }]}>
+              {entries.length > 0 ? `${entries.length}` : "History"}
+            </Text>
+          </TouchableOpacity>
         </View>
 
         {/* Hero */}
@@ -73,34 +82,56 @@ export default function InputScreen() {
 
         {/* Job Description */}
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Text style={[styles.label, { color: colors.mutedForeground }]}>01 — JOB DESCRIPTION</Text>
+          <View style={styles.cardHeader}>
+            <Text style={[styles.label, { color: colors.mutedForeground }]}>01 — JOB DESCRIPTION</Text>
+            {jobDesc.trim().length > 0 && (
+              <Text style={[styles.charCount, { color: colors.mutedForeground }]}>{jobDesc.trim().length} chars</Text>
+            )}
+          </View>
           <TextInput
-            style={[styles.textarea, { color: colors.foreground, borderColor: colors.border }]}
+            style={[styles.textarea, { color: colors.foreground, borderColor: jobDesc.trim() ? colors.primary + "40" : colors.border }]}
             placeholder="Paste the full job posting here..."
             placeholderTextColor={colors.mutedForeground}
             value={jobDesc}
-            onChangeText={setJobDesc}
+            onChangeText={v => { setJobDesc(v); setError(""); }}
             multiline
             numberOfLines={6}
             returnKeyType="next"
             onSubmitEditing={() => resumeRef.current?.focus()}
             blurOnSubmit={false}
           />
+          {!jobDesc.trim() && (
+            <View style={styles.tipRow}>
+              <Feather name="info" size={11} color={colors.mutedForeground} />
+              <Text style={[styles.tip, { color: colors.mutedForeground }]}>Paste the full posting for best results</Text>
+            </View>
+          )}
         </View>
 
         {/* Resume */}
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Text style={[styles.label, { color: colors.mutedForeground }]}>02 — YOUR RESUME</Text>
+          <View style={styles.cardHeader}>
+            <Text style={[styles.label, { color: colors.mutedForeground }]}>02 — YOUR RESUME</Text>
+            {resume.trim().length > 0 && (
+              <Text style={[styles.charCount, { color: colors.mutedForeground }]}>{resume.trim().length} chars</Text>
+            )}
+          </View>
           <TextInput
             ref={resumeRef}
-            style={[styles.textarea, { color: colors.foreground, borderColor: colors.border, minHeight: 160 }]}
+            style={[styles.textarea, { color: colors.foreground, borderColor: resume.trim() ? colors.primary + "40" : colors.border, minHeight: 160 }]}
             placeholder="Paste your resume text here..."
             placeholderTextColor={colors.mutedForeground}
             value={resume}
-            onChangeText={setResume}
+            onChangeText={v => { setResume(v); setError(""); }}
             multiline
             numberOfLines={8}
           />
+          {!resume.trim() && (
+            <View style={styles.tipRow}>
+              <Feather name="info" size={11} color={colors.mutedForeground} />
+              <Text style={[styles.tip, { color: colors.mutedForeground }]}>Plain text works best — skip PDF formatting</Text>
+            </View>
+          )}
         </View>
 
         {/* Error */}
@@ -113,12 +144,26 @@ export default function InputScreen() {
 
         {/* CTA */}
         <TouchableOpacity
-          style={[styles.btn, { backgroundColor: colors.primary, borderRadius: colors.radius }]}
+          style={[
+            styles.btn,
+            {
+              backgroundColor: jobDesc.trim() && resume.trim() ? colors.primary : colors.card,
+              borderRadius: colors.radius,
+              borderWidth: jobDesc.trim() && resume.trim() ? 0 : 1,
+              borderColor: colors.border,
+            },
+          ]}
           onPress={handleAnalyze}
           activeOpacity={0.8}
         >
-          <Text style={[styles.btnText, { color: colors.primaryForeground }]}>Analyze Match</Text>
-          <Feather name="arrow-right" size={16} color={colors.primaryForeground} />
+          <Text style={[styles.btnText, { color: jobDesc.trim() && resume.trim() ? colors.primaryForeground : colors.mutedForeground }]}>
+            Analyze Match
+          </Text>
+          <Feather
+            name="arrow-right"
+            size={16}
+            color={jobDesc.trim() && resume.trim() ? colors.primaryForeground : colors.mutedForeground}
+          />
         </TouchableOpacity>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -134,58 +179,27 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 32,
   },
-  logo: {
-    fontSize: 13,
-    letterSpacing: 3,
-    fontFamily: "Inter_700Bold",
-  },
-  badge: {
-    borderWidth: 1,
-    borderRadius: 20,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  badgeText: {
-    fontSize: 10,
-    letterSpacing: 1,
-    fontFamily: "Inter_500Medium",
-  },
-  hero: { marginBottom: 28 },
-  tag: {
+  logo: { fontSize: 13, letterSpacing: 3, fontFamily: "Inter_700Bold" },
+  historyBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    marginBottom: 14,
-  },
-  dot: { width: 6, height: 6, borderRadius: 3 },
-  tagText: {
-    fontSize: 11,
-    letterSpacing: 2.5,
-    fontFamily: "Inter_700Bold",
-  },
-  heroTitle: {
-    fontSize: 34,
-    fontFamily: "Inter_700Bold",
-    lineHeight: 42,
-    marginBottom: 12,
-  },
-  heroSub: {
-    fontSize: 14,
-    lineHeight: 22,
-    fontFamily: "Inter_400Regular",
-  },
-  card: {
+    gap: 5,
     borderWidth: 1,
-    borderRadius: 12,
-    padding: 20,
-    marginBottom: 12,
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
   },
-  label: {
-    fontSize: 10,
-    letterSpacing: 2,
-    fontFamily: "Inter_600SemiBold",
-    marginBottom: 12,
-  },
+  historyText: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  hero: { marginBottom: 28 },
+  tag: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 14 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  tagText: { fontSize: 11, letterSpacing: 2.5, fontFamily: "Inter_700Bold" },
+  heroTitle: { fontSize: 34, fontFamily: "Inter_700Bold", lineHeight: 42, marginBottom: 12 },
+  heroSub: { fontSize: 14, lineHeight: 22, fontFamily: "Inter_400Regular" },
+  card: { borderWidth: 1, borderRadius: 12, padding: 20, marginBottom: 12 },
+  cardHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
+  label: { fontSize: 10, letterSpacing: 2, fontFamily: "Inter_600SemiBold" },
+  charCount: { fontSize: 10, fontFamily: "Inter_400Regular" },
   textarea: {
     borderWidth: 1,
     borderRadius: 8,
@@ -196,6 +210,8 @@ const styles = StyleSheet.create({
     minHeight: 120,
     textAlignVertical: "top",
   },
+  tipRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 8 },
+  tip: { fontSize: 11, fontFamily: "Inter_400Regular" },
   errorBox: {
     flexDirection: "row",
     alignItems: "center",
@@ -214,9 +230,5 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     marginTop: 4,
   },
-  btnText: {
-    fontSize: 14,
-    fontFamily: "Inter_700Bold",
-    letterSpacing: 0.5,
-  },
+  btnText: { fontSize: 14, fontFamily: "Inter_700Bold", letterSpacing: 0.5 },
 });
