@@ -22,20 +22,6 @@ SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient();
 
-function RootLayoutNav() {
-  return (
-    <Stack screenOptions={{ headerShown: false, animation: "slide_from_right" }}>
-      <Stack.Screen name="index" />
-      <Stack.Screen name="analyzing" />
-      <Stack.Screen name="results" />
-      <Stack.Screen name="history" />
-      <Stack.Screen name="tracker" />
-      <Stack.Screen name="rewrite" />
-      <Stack.Screen name="interview" />
-    </Stack>
-  );
-}
-
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
@@ -45,9 +31,7 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
-    if (fontsLoaded || fontError) {
-      SplashScreen.hideAsync();
-    }
+    if (fontsLoaded || fontError) SplashScreen.hideAsync();
   }, [fontsLoaded, fontError]);
 
   if (!fontsLoaded && !fontError) return null;
@@ -61,7 +45,19 @@ export default function RootLayout() {
               <TrackerProvider>
                 <HistoryProvider>
                   <AnalysisProvider>
-                    <RootLayoutNav />
+                    <Stack screenOptions={{ headerShown: false, animation: "slide_from_right" }}>
+                      <Stack.Screen name="index" />
+                      <Stack.Screen name="onboarding" />
+                      <Stack.Screen name="analyzing" />
+                      <Stack.Screen name="results" />
+                      <Stack.Screen name="history" />
+                      <Stack.Screen name="tracker" />
+                      <Stack.Screen name="rewrite" />
+                      <Stack.Screen name="interview" />
+                      <Stack.Screen name="linkedin" />
+                      <Stack.Screen name="email" />
+                      <Stack.Screen name="settings" />
+                    </Stack>
                   </AnalysisProvider>
                 </HistoryProvider>
               </TrackerProvider>

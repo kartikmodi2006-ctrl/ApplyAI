@@ -1,5 +1,6 @@
 import { router } from "expo-router";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -26,10 +27,19 @@ export default function InputScreen() {
   const { jobs } = useTracker();
   const [error, setError] = useState("");
   const resumeRef = useRef<TextInput>(null);
+  const checkedOnboarding = useRef(false);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const botPad = Platform.OS === "web" ? 34 : insets.bottom;
   const ready = jobDesc.trim().length > 0 && resume.trim().length > 0;
+
+  useEffect(() => {
+    if (checkedOnboarding.current) return;
+    checkedOnboarding.current = true;
+    AsyncStorage.getItem("@applyai_onboarded").then(v => {
+      if (v !== "1") router.replace("/onboarding");
+    });
+  }, []);
 
   function handleAnalyze() {
     if (!ready) {
@@ -66,14 +76,20 @@ export default function InputScreen() {
                 <Text style={[styles.headerBtnText, { color: colors.mutedForeground }]}>{jobs.length}</Text>
               </TouchableOpacity>
             )}
+            {entries.length > 0 && (
+              <TouchableOpacity
+                onPress={() => { if (Platform.OS !== "web") Haptics.selectionAsync(); router.push("/history"); }}
+                style={[styles.headerBtn, { borderColor: colors.border }]}
+              >
+                <Feather name="clock" size={12} color={colors.mutedForeground} />
+                <Text style={[styles.headerBtnText, { color: colors.mutedForeground }]}>{entries.length}</Text>
+              </TouchableOpacity>
+            )}
             <TouchableOpacity
-              onPress={() => { if (Platform.OS !== "web") Haptics.selectionAsync(); router.push("/history"); }}
-              style={[styles.headerBtn, { borderColor: colors.border }]}
+              onPress={() => { if (Platform.OS !== "web") Haptics.selectionAsync(); router.push("/settings"); }}
+              style={[styles.settingsBtn, { borderColor: colors.border }]}
             >
-              <Feather name="clock" size={12} color={colors.mutedForeground} />
-              <Text style={[styles.headerBtnText, { color: colors.mutedForeground }]}>
-                {entries.length > 0 ? entries.length : "History"}
-              </Text>
+              <Feather name="settings" size={15} color={colors.mutedForeground} />
             </TouchableOpacity>
           </View>
         </View>
@@ -90,10 +106,8 @@ export default function InputScreen() {
           <Text style={[styles.heroSub, { color: colors.mutedForeground }]}>
             Paste a job description and your resume. Get your ATS score, missing keywords, quick wins, and a tailored cover letter — in seconds.
           </Text>
-
-          {/* Feature pills */}
           <View style={styles.featurePills}>
-            {["ATS Score", "Bullet Rewriter", "Interview Prep", "Cover Letter", "Job Tracker"].map(f => (
+            {["ATS Score", "Bullet Rewriter", "Interview Prep", "Cover Letter", "LinkedIn", "Job Tracker"].map(f => (
               <View key={f} style={[styles.pill, { borderColor: colors.border, backgroundColor: colors.card }]}>
                 <Text style={[styles.pillText, { color: colors.mutedForeground }]}>{f}</Text>
               </View>
@@ -116,7 +130,6 @@ export default function InputScreen() {
             value={jobDesc}
             onChangeText={v => { setJobDesc(v); setError(""); }}
             multiline
-            numberOfLines={6}
             returnKeyType="next"
             onSubmitEditing={() => resumeRef.current?.focus()}
             blurOnSubmit={false}
@@ -145,7 +158,6 @@ export default function InputScreen() {
             value={resume}
             onChangeText={v => { setResume(v); setError(""); }}
             multiline
-            numberOfLines={8}
           />
           {!resume.trim() && (
             <View style={styles.tipRow}>
@@ -155,7 +167,6 @@ export default function InputScreen() {
           )}
         </View>
 
-        {/* Error */}
         {!!error && (
           <View style={[styles.errorBox, { backgroundColor: "rgba(248,113,113,0.08)", borderColor: "rgba(248,113,113,0.25)" }]}>
             <Feather name="alert-circle" size={14} color={colors.destructive} />
@@ -163,7 +174,6 @@ export default function InputScreen() {
           </View>
         )}
 
-        {/* CTA */}
         <TouchableOpacity
           style={[styles.btn, { backgroundColor: ready ? colors.primary : colors.card, borderRadius: colors.radius, borderWidth: ready ? 0 : 1, borderColor: colors.border }]}
           onPress={handleAnalyze}
@@ -187,6 +197,7 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: "row", alignItems: "center", gap: 8 },
   headerBtn: { flexDirection: "row", alignItems: "center", gap: 5, borderWidth: 1, borderRadius: 20, paddingHorizontal: 11, paddingVertical: 5 },
   headerBtnText: { fontSize: 11, fontFamily: "Inter_500Medium" },
+  settingsBtn: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   hero: { marginBottom: 24 },
   tag: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 14 },
   dot: { width: 6, height: 6, borderRadius: 3 },

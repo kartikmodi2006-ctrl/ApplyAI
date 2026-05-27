@@ -6,10 +6,7 @@ export async function analyzeMatch(jobDesc: string, resume: string) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ jobDesc, resume }),
   });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error((err as any).error ?? "Analysis failed");
-  }
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "Analysis failed");
   return res.json();
 }
 
@@ -19,10 +16,7 @@ export async function generateCoverLetter(jobDesc: string, resume: string, stren
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ jobDesc, resume, strengths }),
   });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error((err as any).error ?? "Cover letter generation failed");
-  }
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "Cover letter failed");
   return res.json();
 }
 
@@ -32,10 +26,7 @@ export async function rewriteBullets(bullets: string, jobDesc: string, missingKe
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ bullets, jobDesc, missingKeywords }),
   });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error((err as any).error ?? "Rewrite failed");
-  }
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "Rewrite failed");
   return res.json();
 }
 
@@ -45,9 +36,32 @@ export async function getInterviewPrep(jobDesc: string, resume: string, strength
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ jobDesc, resume, strengths, gaps }),
   });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error((err as any).error ?? "Interview prep failed");
-  }
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "Interview prep failed");
+  return res.json();
+}
+
+export async function optimizeLinkedIn(jobDesc: string, resume: string, strengths: string[], missingKeywords: string[]) {
+  const res = await fetch(`${BASE}/api/linkedin`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jobDesc, resume, strengths, missingKeywords }),
+  });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "LinkedIn optimization failed");
+  return res.json();
+}
+
+export async function generateFollowUpEmail(
+  stage: string,
+  jobDesc: string,
+  resume: string,
+  salaryMin?: number,
+  salaryMax?: number
+) {
+  const res = await fetch(`${BASE}/api/email-followup`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ stage, jobDesc, resume, salaryMin, salaryMax }),
+  });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "Email generation failed");
   return res.json();
 }

@@ -27,12 +27,25 @@ import * as Haptics from "expo-haptics";
 
 type Tab = "overview" | "keywords" | "cover";
 
+const TOOLS: {
+  label: string;
+  sub: string;
+  icon: keyof typeof Feather.glyphMap;
+  color: string;
+  route: string;
+}[] = [
+  { label: "Rewrite Bullets", sub: "Tailored to this job", icon: "edit-3", color: "#E8FF47", route: "/rewrite" },
+  { label: "Interview Prep", sub: "10 tailored Q&As", icon: "target", color: "#A78BFA", route: "/interview" },
+  { label: "LinkedIn", sub: "Headline + About", icon: "linkedin", color: "#0A66C2", route: "/linkedin" },
+  { label: "Email Templates", sub: "Follow-up & negotiate", icon: "mail", color: "#4ADE80", route: "/email" },
+];
+
 export default function ResultsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { analysis, jobDesc, resume, coverLetter, setCoverLetter, reset } = useAnalysis();
   const { saveEntry } = useHistory();
-  const { addJob, jobs } = useTracker();
+  const { addJob } = useTracker();
   const [activeTab, setActiveTab] = useState<Tab>("overview");
   const [loadingCover, setLoadingCover] = useState(false);
   const [copiedKey, setCopiedKey] = useState("");
@@ -57,8 +70,8 @@ export default function ResultsScreen() {
   }
 
   function gradeColor(g: string) {
-    if (g.startsWith("A")) return colors.success;
-    if (g.startsWith("B")) return colors.primary;
+    if (g?.startsWith("A")) return colors.success;
+    if (g?.startsWith("B")) return colors.primary;
     return colors.destructive;
   }
 
@@ -101,12 +114,6 @@ export default function ResultsScreen() {
     if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   }
 
-  function handleReset() {
-    reset();
-    savedRef.current = false;
-    router.replace("/");
-  }
-
   const tabs: { key: Tab; label: string; icon: keyof typeof Feather.glyphMap }[] = [
     { key: "overview", label: "Overview", icon: "bar-chart-2" },
     { key: "keywords", label: "Keywords", icon: "tag" },
@@ -124,10 +131,13 @@ export default function ResultsScreen() {
         <View style={styles.header}>
           <Text style={[styles.logo, { color: colors.primary }]}>▲ APPLYAI</Text>
           <View style={styles.headerActions}>
-            <TouchableOpacity onPress={() => router.push("/history")} style={styles.iconBtn} hitSlop={8}>
+            <TouchableOpacity onPress={() => router.push("/history")} hitSlop={8}>
               <Feather name="clock" size={17} color={colors.mutedForeground} />
             </TouchableOpacity>
-            <TouchableOpacity onPress={handleReset} style={styles.iconBtn} hitSlop={8}>
+            <TouchableOpacity onPress={() => router.push("/settings")} hitSlop={8}>
+              <Feather name="settings" size={17} color={colors.mutedForeground} />
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => { reset(); savedRef.current = false; router.replace("/"); }} hitSlop={8}>
               <Feather name="plus" size={17} color={colors.mutedForeground} />
             </TouchableOpacity>
           </View>
@@ -135,7 +145,6 @@ export default function ResultsScreen() {
 
         {/* Score Card */}
         <SectionCard style={styles.scoreCard}>
-          {/* Grade + Seniority row */}
           <View style={styles.metaRow}>
             {analysis.matchGrade && (
               <View style={[styles.gradeBadge, { backgroundColor: `${gradeColor(analysis.matchGrade)}18`, borderColor: `${gradeColor(analysis.matchGrade)}40` }]}>
@@ -143,13 +152,13 @@ export default function ResultsScreen() {
               </View>
             )}
             {analysis.seniority && (
-              <View style={[styles.seniorityBadge, { backgroundColor: colors.muted, borderColor: colors.border }]}>
-                <Text style={[styles.seniorityText, { color: colors.mutedForeground }]}>{analysis.seniority}</Text>
+              <View style={[styles.metaBadge, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+                <Text style={[styles.metaBadgeText, { color: colors.mutedForeground }]}>{analysis.seniority}</Text>
               </View>
             )}
             {(analysis.salaryMin || analysis.salaryMax) && (
-              <View style={[styles.salaryBadge, { backgroundColor: `${colors.success}10`, borderColor: `${colors.success}30` }]}>
-                <Feather name="dollar-sign" size={11} color={colors.success} />
+              <View style={[styles.metaBadge, { backgroundColor: `${colors.success}10`, borderColor: `${colors.success}30` }]}>
+                <Feather name="dollar-sign" size={10} color={colors.success} />
                 <Text style={[styles.salaryText, { color: colors.success }]}>
                   {analysis.salaryMin ? `$${Math.round(analysis.salaryMin / 1000)}k` : ""}
                   {analysis.salaryMin && analysis.salaryMax ? " – " : ""}
@@ -171,54 +180,43 @@ export default function ResultsScreen() {
           <ScoreBar label="Resume Strength" value={analysis.strengthScore} color={scoreColor(analysis.strengthScore)} />
         </SectionCard>
 
-        {/* Action cards */}
-        <View style={styles.actionGrid}>
-          <TouchableOpacity
-            style={[styles.actionCard, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius }]}
-            onPress={() => router.push("/rewrite")}
-            activeOpacity={0.8}
-          >
-            <View style={[styles.actionIcon, { backgroundColor: `${colors.primary}18` }]}>
-              <Feather name="edit-3" size={16} color={colors.primary} />
-            </View>
-            <Text style={[styles.actionTitle, { color: colors.foreground }]}>Rewrite Bullets</Text>
-            <Text style={[styles.actionSub, { color: colors.mutedForeground }]}>Tailored to this job</Text>
-          </TouchableOpacity>
+        {/* Track CTA */}
+        <TouchableOpacity
+          style={[
+            styles.trackBtn,
+            {
+              backgroundColor: tracked ? `${colors.success}12` : colors.card,
+              borderColor: tracked ? `${colors.success}40` : colors.border,
+              borderRadius: colors.radius,
+            },
+          ]}
+          onPress={tracked ? () => router.push("/tracker") : handleTrack}
+          activeOpacity={0.8}
+        >
+          <Feather name={tracked ? "check-circle" : "briefcase"} size={16} color={tracked ? colors.success : colors.mutedForeground} />
+          <Text style={[styles.trackBtnText, { color: tracked ? colors.success : colors.foreground }]}>
+            {tracked ? "Saved to Job Tracker — tap to view" : "Track this application"}
+          </Text>
+          <Feather name="chevron-right" size={14} color={tracked ? colors.success : colors.mutedForeground} />
+        </TouchableOpacity>
 
-          <TouchableOpacity
-            style={[styles.actionCard, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius }]}
-            onPress={() => router.push("/interview")}
-            activeOpacity={0.8}
-          >
-            <View style={[styles.actionIcon, { backgroundColor: "rgba(167,139,250,0.15)" }]}>
-              <Feather name="target" size={16} color="#A78BFA" />
-            </View>
-            <Text style={[styles.actionTitle, { color: colors.foreground }]}>Interview Prep</Text>
-            <Text style={[styles.actionSub, { color: colors.mutedForeground }]}>10 tailored Q&amp;As</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.actionCard,
-              {
-                backgroundColor: tracked ? `${colors.success}10` : colors.card,
-                borderColor: tracked ? `${colors.success}40` : colors.border,
-                borderRadius: colors.radius,
-              },
-            ]}
-            onPress={tracked ? () => router.push("/tracker") : handleTrack}
-            activeOpacity={0.8}
-          >
-            <View style={[styles.actionIcon, { backgroundColor: tracked ? `${colors.success}18` : "rgba(59,130,246,0.12)" }]}>
-              <Feather name={tracked ? "check" : "briefcase"} size={16} color={tracked ? colors.success : "#3B82F6"} />
-            </View>
-            <Text style={[styles.actionTitle, { color: tracked ? colors.success : colors.foreground }]}>
-              {tracked ? "Tracked!" : "Track Job"}
-            </Text>
-            <Text style={[styles.actionSub, { color: colors.mutedForeground }]}>
-              {tracked ? "View tracker" : "Save to tracker"}
-            </Text>
-          </TouchableOpacity>
+        {/* Tools grid */}
+        <Text style={[styles.toolsLabel, { color: colors.mutedForeground }]}>AI TOOLS FOR THIS JOB</Text>
+        <View style={styles.toolsGrid}>
+          {TOOLS.map(t => (
+            <TouchableOpacity
+              key={t.route}
+              style={[styles.toolCard, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius }]}
+              onPress={() => { if (Platform.OS !== "web") Haptics.selectionAsync(); router.push(t.route as any); }}
+              activeOpacity={0.8}
+            >
+              <View style={[styles.toolIcon, { backgroundColor: `${t.color}18` }]}>
+                <Feather name={t.icon} size={17} color={t.color} />
+              </View>
+              <Text style={[styles.toolLabel, { color: colors.foreground }]}>{t.label}</Text>
+              <Text style={[styles.toolSub, { color: colors.mutedForeground }]}>{t.sub}</Text>
+            </TouchableOpacity>
+          ))}
         </View>
 
         {/* Tabs */}
@@ -227,10 +225,7 @@ export default function ResultsScreen() {
             <TouchableOpacity
               key={t.key}
               style={[styles.tab, activeTab === t.key && { borderBottomColor: colors.primary, borderBottomWidth: 2 }]}
-              onPress={() => {
-                setActiveTab(t.key);
-                if (Platform.OS !== "web") Haptics.selectionAsync();
-              }}
+              onPress={() => { setActiveTab(t.key); if (Platform.OS !== "web") Haptics.selectionAsync(); }}
             >
               <Feather name={t.icon} size={13} color={activeTab === t.key ? colors.primary : colors.mutedForeground} />
               <Text style={[styles.tabText, { color: activeTab === t.key ? colors.primary : colors.mutedForeground }, activeTab === t.key && { fontFamily: "Inter_600SemiBold" }]}>
@@ -240,7 +235,7 @@ export default function ResultsScreen() {
           ))}
         </View>
 
-        {/* Overview Tab */}
+        {/* Overview */}
         {activeTab === "overview" && (
           <>
             <SectionCard>
@@ -256,15 +251,11 @@ export default function ResultsScreen() {
             <View style={styles.twoCol}>
               <SectionCard style={styles.halfCard}>
                 <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>STRENGTHS</Text>
-                {analysis.topStrengths.map((s, i) => (
-                  <Text key={i} style={[styles.listItem, { color: colors.success }]}>· {s}</Text>
-                ))}
+                {analysis.topStrengths.map((s, i) => <Text key={i} style={[styles.listItem, { color: colors.success }]}>· {s}</Text>)}
               </SectionCard>
               <SectionCard style={styles.halfCard}>
                 <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>GAPS</Text>
-                {analysis.criticalGaps.map((g, i) => (
-                  <Text key={i} style={[styles.listItem, { color: colors.destructive }]}>· {g}</Text>
-                ))}
+                {analysis.criticalGaps.map((g, i) => <Text key={i} style={[styles.listItem, { color: colors.destructive }]}>· {g}</Text>)}
               </SectionCard>
             </View>
 
@@ -272,12 +263,12 @@ export default function ResultsScreen() {
               <SectionCard>
                 <View style={styles.cardHeader}>
                   <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>SUGGESTED SUMMARY</Text>
-                  <View style={styles.actionRow}>
+                  <View style={styles.iconRow}>
                     <TouchableOpacity onPress={() => shareText(analysis.rewrittenSummary)} hitSlop={8}>
-                      <Feather name="share" size={15} color={colors.mutedForeground} />
+                      <Feather name="share" size={14} color={colors.mutedForeground} />
                     </TouchableOpacity>
                     <TouchableOpacity onPress={() => copyText(analysis.rewrittenSummary, "summary")} hitSlop={8}>
-                      <Feather name={copiedKey === "summary" ? "check" : "copy"} size={15} color={copiedKey === "summary" ? colors.success : colors.mutedForeground} />
+                      <Feather name={copiedKey === "summary" ? "check" : "copy"} size={14} color={copiedKey === "summary" ? colors.success : colors.mutedForeground} />
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -287,30 +278,26 @@ export default function ResultsScreen() {
           </>
         )}
 
-        {/* Keywords Tab */}
+        {/* Keywords */}
         {activeTab === "keywords" && (
           <>
             <SectionCard>
               <View style={styles.cardHeader}>
-                <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>MISSING — ADD THESE ({analysis.missingKeywords.length})</Text>
+                <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>MISSING ({analysis.missingKeywords.length})</Text>
                 <TouchableOpacity onPress={() => copyText(analysis.missingKeywords.join(", "), "missing")} hitSlop={8}>
                   <Feather name={copiedKey === "missing" ? "check" : "copy"} size={14} color={copiedKey === "missing" ? colors.success : colors.mutedForeground} />
                 </TouchableOpacity>
               </View>
-              <View style={styles.tagWrap}>
-                {analysis.missingKeywords.map((k, i) => <KeywordTag key={i} label={k} variant="missing" />)}
-              </View>
+              <View style={styles.tagWrap}>{analysis.missingKeywords.map((k, i) => <KeywordTag key={i} label={k} variant="missing" />)}</View>
             </SectionCard>
             <SectionCard>
-              <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>PRESENT — GOOD MATCHES ({analysis.presentKeywords.length})</Text>
-              <View style={styles.tagWrap}>
-                {analysis.presentKeywords.map((k, i) => <KeywordTag key={i} label={k} variant="present" />)}
-              </View>
+              <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>PRESENT ({analysis.presentKeywords.length})</Text>
+              <View style={styles.tagWrap}>{analysis.presentKeywords.map((k, i) => <KeywordTag key={i} label={k} variant="present" />)}</View>
             </SectionCard>
           </>
         )}
 
-        {/* Cover Letter Tab */}
+        {/* Cover Letter */}
         {activeTab === "cover" && (
           <>
             {!coverLetter && !loadingCover && (
@@ -336,12 +323,12 @@ export default function ResultsScreen() {
               <SectionCard>
                 <View style={styles.cardHeader}>
                   <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>YOUR COVER LETTER</Text>
-                  <View style={styles.actionRow}>
+                  <View style={styles.iconRow}>
                     <TouchableOpacity onPress={() => shareText(coverLetter)} hitSlop={8}>
-                      <Feather name="share" size={15} color={colors.mutedForeground} />
+                      <Feather name="share" size={14} color={colors.mutedForeground} />
                     </TouchableOpacity>
                     <TouchableOpacity onPress={() => copyText(coverLetter, "cover")} hitSlop={8}>
-                      <Feather name={copiedKey === "cover" ? "check" : "copy"} size={15} color={copiedKey === "cover" ? colors.success : colors.mutedForeground} />
+                      <Feather name={copiedKey === "cover" ? "check" : "copy"} size={14} color={copiedKey === "cover" ? colors.success : colors.mutedForeground} />
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -365,26 +352,27 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 16 },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
   logo: { fontSize: 13, letterSpacing: 3, fontFamily: "Inter_700Bold" },
-  headerActions: { flexDirection: "row", alignItems: "center", gap: 16 },
-  iconBtn: { padding: 2 },
+  headerActions: { flexDirection: "row", alignItems: "center", gap: 18 },
   scoreCard: { marginBottom: 12 },
   metaRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 14 },
   gradeBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, borderWidth: 1 },
   gradeText: { fontSize: 13, fontFamily: "Inter_700Bold", letterSpacing: 0.5 },
-  seniorityBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, borderWidth: 1 },
-  seniorityText: { fontSize: 11, fontFamily: "Inter_500Medium" },
-  salaryBadge: { flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, borderWidth: 1 },
+  metaBadge: { flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, borderWidth: 1 },
+  metaBadgeText: { fontSize: 11, fontFamily: "Inter_500Medium" },
   salaryText: { fontSize: 12, fontFamily: "Inter_700Bold" },
   scoreRow: { flexDirection: "row", alignItems: "center", gap: 20, marginBottom: 16 },
   scoreMeta: { flex: 1 },
   scoreLabel: { fontSize: 10, letterSpacing: 2, fontFamily: "Inter_600SemiBold", marginBottom: 6 },
   verdict: { fontSize: 13, lineHeight: 19, fontFamily: "Inter_400Regular" },
   divider: { height: 1, marginBottom: 16 },
-  actionGrid: { flexDirection: "row", gap: 10, marginBottom: 14 },
-  actionCard: { flex: 1, padding: 12, borderWidth: 1, alignItems: "center", gap: 6 },
-  actionIcon: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  actionTitle: { fontSize: 11, fontFamily: "Inter_600SemiBold", textAlign: "center" },
-  actionSub: { fontSize: 10, fontFamily: "Inter_400Regular", textAlign: "center" },
+  trackBtn: { flexDirection: "row", alignItems: "center", gap: 10, padding: 14, borderWidth: 1, marginBottom: 14 },
+  trackBtnText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium" },
+  toolsLabel: { fontSize: 10, letterSpacing: 2, fontFamily: "Inter_600SemiBold", marginBottom: 10 },
+  toolsGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 16 },
+  toolCard: { width: "47.5%", padding: 14, borderWidth: 1, gap: 6 },
+  toolIcon: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  toolLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  toolSub: { fontSize: 11, fontFamily: "Inter_400Regular" },
   tabBar: { flexDirection: "row", borderBottomWidth: 1, marginBottom: 14 },
   tab: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, paddingVertical: 11, borderBottomWidth: 2, borderBottomColor: "transparent" },
   tabText: { fontSize: 11, letterSpacing: 0.3, fontFamily: "Inter_500Medium" },
@@ -395,7 +383,7 @@ const styles = StyleSheet.create({
   halfCard: { flex: 1 },
   listItem: { fontSize: 12, lineHeight: 19, fontFamily: "Inter_400Regular", marginBottom: 4 },
   cardHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
-  actionRow: { flexDirection: "row", alignItems: "center", gap: 14 },
+  iconRow: { flexDirection: "row", alignItems: "center", gap: 14 },
   summaryText: { fontSize: 13, lineHeight: 22, fontFamily: "Inter_400Regular", fontStyle: "italic" },
   tagWrap: { flexDirection: "row", flexWrap: "wrap" },
   coverEmpty: { alignItems: "center", gap: 12, paddingVertical: 40 },
