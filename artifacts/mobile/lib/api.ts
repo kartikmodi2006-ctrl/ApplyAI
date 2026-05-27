@@ -50,6 +50,22 @@ export async function optimizeLinkedIn(jobDesc: string, resume: string, strength
   return res.json();
 }
 
+export async function benchmarkSalary(
+  title: string,
+  yearsExp: number,
+  location: string,
+  industry?: string,
+  currentSalary?: number
+) {
+  const res = await fetch(`${BASE}/api/salary-benchmark`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title, yearsExp, location, industry, currentSalary }),
+  });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "Salary benchmarking failed");
+  return res.json();
+}
+
 export async function scoreResume(resume: string) {
   const res = await fetch(`${BASE}/api/resume-score`, {
     method: "POST",

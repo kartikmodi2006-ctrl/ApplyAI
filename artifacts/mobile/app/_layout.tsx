@@ -58,6 +58,7 @@ export default function RootLayout() {
                       <Stack.Screen name="email" />
                       <Stack.Screen name="settings" />
                       <Stack.Screen name="resume-score" />
+                      <Stack.Screen name="salary" />
                     </Stack>
                   </AnalysisProvider>
                 </HistoryProvider>

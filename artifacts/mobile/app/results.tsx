@@ -38,6 +38,8 @@ const TOOLS: {
   { label: "Interview Prep", sub: "10 tailored Q&As", icon: "target", color: "#A78BFA", route: "/interview" },
   { label: "LinkedIn", sub: "Headline + About", icon: "linkedin", color: "#0A66C2", route: "/linkedin" },
   { label: "Email Templates", sub: "Follow-up & negotiate", icon: "mail", color: "#4ADE80", route: "/email" },
+  { label: "Salary Benchmarks", sub: "Market rates + negotiation", icon: "dollar-sign", color: "#FB923C", route: "/salary" },
+  { label: "Resume Score", sub: "Objective health check", icon: "file-text", color: "#E8FF47", route: "/resume-score" },
 ];
 
 export default function ResultsScreen() {

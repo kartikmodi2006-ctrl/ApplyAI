@@ -222,6 +222,13 @@ export default function SettingsScreen() {
             iconColor="#4ADE80"
             onPress={() => router.push("/email")}
           />
+          <SettingsRow
+            icon="dollar-sign"
+            label="Salary Benchmarks"
+            sublabel="Market rates, total comp & negotiation tips"
+            iconColor="#FB923C"
+            onPress={() => router.push("/salary")}
+          />
         </View>
 
         {/* Manage section */}
