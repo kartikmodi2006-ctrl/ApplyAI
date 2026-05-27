@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { useAnalysis } from "@/context/AnalysisContext";
 import { useHistory } from "@/context/HistoryContext";
+import { useTracker } from "@/context/TrackerContext";
 import * as Haptics from "expo-haptics";
 import { Feather } from "@expo/vector-icons";
 
@@ -22,14 +23,16 @@ export default function InputScreen() {
   const insets = useSafeAreaInsets();
   const { jobDesc, setJobDesc, resume, setResume } = useAnalysis();
   const { entries } = useHistory();
+  const { jobs } = useTracker();
   const [error, setError] = useState("");
   const resumeRef = useRef<TextInput>(null);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const botPad = Platform.OS === "web" ? 34 : insets.bottom;
+  const ready = jobDesc.trim().length > 0 && resume.trim().length > 0;
 
   function handleAnalyze() {
-    if (!jobDesc.trim() || !resume.trim()) {
+    if (!ready) {
       setError("Please paste both the job description and your resume.");
       if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       return;
@@ -37,11 +40,6 @@ export default function InputScreen() {
     setError("");
     if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     router.push("/analyzing");
-  }
-
-  function handleHistory() {
-    if (Platform.OS !== "web") Haptics.selectionAsync();
-    router.push("/history");
   }
 
   return (
@@ -58,12 +56,26 @@ export default function InputScreen() {
         {/* Header */}
         <View style={styles.header}>
           <Text style={[styles.logo, { color: colors.primary }]}>▲ APPLYAI</Text>
-          <TouchableOpacity onPress={handleHistory} style={[styles.historyBtn, { borderColor: colors.border }]}>
-            <Feather name="clock" size={13} color={colors.mutedForeground} />
-            <Text style={[styles.historyText, { color: colors.mutedForeground }]}>
-              {entries.length > 0 ? `${entries.length}` : "History"}
-            </Text>
-          </TouchableOpacity>
+          <View style={styles.headerActions}>
+            {jobs.length > 0 && (
+              <TouchableOpacity
+                onPress={() => { if (Platform.OS !== "web") Haptics.selectionAsync(); router.push("/tracker"); }}
+                style={[styles.headerBtn, { borderColor: colors.border }]}
+              >
+                <Feather name="briefcase" size={12} color={colors.mutedForeground} />
+                <Text style={[styles.headerBtnText, { color: colors.mutedForeground }]}>{jobs.length}</Text>
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity
+              onPress={() => { if (Platform.OS !== "web") Haptics.selectionAsync(); router.push("/history"); }}
+              style={[styles.headerBtn, { borderColor: colors.border }]}
+            >
+              <Feather name="clock" size={12} color={colors.mutedForeground} />
+              <Text style={[styles.headerBtnText, { color: colors.mutedForeground }]}>
+                {entries.length > 0 ? entries.length : "History"}
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Hero */}
@@ -78,6 +90,15 @@ export default function InputScreen() {
           <Text style={[styles.heroSub, { color: colors.mutedForeground }]}>
             Paste a job description and your resume. Get your ATS score, missing keywords, quick wins, and a tailored cover letter — in seconds.
           </Text>
+
+          {/* Feature pills */}
+          <View style={styles.featurePills}>
+            {["ATS Score", "Bullet Rewriter", "Interview Prep", "Cover Letter", "Job Tracker"].map(f => (
+              <View key={f} style={[styles.pill, { borderColor: colors.border, backgroundColor: colors.card }]}>
+                <Text style={[styles.pillText, { color: colors.mutedForeground }]}>{f}</Text>
+              </View>
+            ))}
+          </View>
         </View>
 
         {/* Job Description */}
@@ -144,26 +165,14 @@ export default function InputScreen() {
 
         {/* CTA */}
         <TouchableOpacity
-          style={[
-            styles.btn,
-            {
-              backgroundColor: jobDesc.trim() && resume.trim() ? colors.primary : colors.card,
-              borderRadius: colors.radius,
-              borderWidth: jobDesc.trim() && resume.trim() ? 0 : 1,
-              borderColor: colors.border,
-            },
-          ]}
+          style={[styles.btn, { backgroundColor: ready ? colors.primary : colors.card, borderRadius: colors.radius, borderWidth: ready ? 0 : 1, borderColor: colors.border }]}
           onPress={handleAnalyze}
           activeOpacity={0.8}
         >
-          <Text style={[styles.btnText, { color: jobDesc.trim() && resume.trim() ? colors.primaryForeground : colors.mutedForeground }]}>
+          <Text style={[styles.btnText, { color: ready ? colors.primaryForeground : colors.mutedForeground }]}>
             Analyze Match
           </Text>
-          <Feather
-            name="arrow-right"
-            size={16}
-            color={jobDesc.trim() && resume.trim() ? colors.primaryForeground : colors.mutedForeground}
-          />
+          <Feather name="arrow-right" size={16} color={ready ? colors.primaryForeground : colors.mutedForeground} />
         </TouchableOpacity>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -173,62 +182,29 @@ export default function InputScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { paddingHorizontal: 20 },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 32,
-  },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 28 },
   logo: { fontSize: 13, letterSpacing: 3, fontFamily: "Inter_700Bold" },
-  historyBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    borderWidth: 1,
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  historyText: { fontSize: 12, fontFamily: "Inter_500Medium" },
-  hero: { marginBottom: 28 },
+  headerActions: { flexDirection: "row", alignItems: "center", gap: 8 },
+  headerBtn: { flexDirection: "row", alignItems: "center", gap: 5, borderWidth: 1, borderRadius: 20, paddingHorizontal: 11, paddingVertical: 5 },
+  headerBtnText: { fontSize: 11, fontFamily: "Inter_500Medium" },
+  hero: { marginBottom: 24 },
   tag: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 14 },
   dot: { width: 6, height: 6, borderRadius: 3 },
   tagText: { fontSize: 11, letterSpacing: 2.5, fontFamily: "Inter_700Bold" },
-  heroTitle: { fontSize: 34, fontFamily: "Inter_700Bold", lineHeight: 42, marginBottom: 12 },
-  heroSub: { fontSize: 14, lineHeight: 22, fontFamily: "Inter_400Regular" },
+  heroTitle: { fontSize: 32, fontFamily: "Inter_700Bold", lineHeight: 40, marginBottom: 12 },
+  heroSub: { fontSize: 14, lineHeight: 22, fontFamily: "Inter_400Regular", marginBottom: 16 },
+  featurePills: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  pill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20, borderWidth: 1 },
+  pillText: { fontSize: 11, fontFamily: "Inter_400Regular" },
   card: { borderWidth: 1, borderRadius: 12, padding: 20, marginBottom: 12 },
   cardHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
   label: { fontSize: 10, letterSpacing: 2, fontFamily: "Inter_600SemiBold" },
   charCount: { fontSize: 10, fontFamily: "Inter_400Regular" },
-  textarea: {
-    borderWidth: 1,
-    borderRadius: 8,
-    padding: 14,
-    fontSize: 13,
-    lineHeight: 20,
-    fontFamily: "Inter_400Regular",
-    minHeight: 120,
-    textAlignVertical: "top",
-  },
+  textarea: { borderWidth: 1, borderRadius: 8, padding: 14, fontSize: 13, lineHeight: 20, fontFamily: "Inter_400Regular", minHeight: 120, textAlignVertical: "top" },
   tipRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 8 },
   tip: { fontSize: 11, fontFamily: "Inter_400Regular" },
-  errorBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    padding: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    marginBottom: 12,
-  },
+  errorBox: { flexDirection: "row", alignItems: "center", gap: 8, padding: 12, borderRadius: 8, borderWidth: 1, marginBottom: 12 },
   errorText: { fontSize: 13, fontFamily: "Inter_400Regular", flex: 1 },
-  btn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 16,
-    marginTop: 4,
-  },
+  btn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 16, marginTop: 4 },
   btnText: { fontSize: 14, fontFamily: "Inter_700Bold", letterSpacing: 0.5 },
 });

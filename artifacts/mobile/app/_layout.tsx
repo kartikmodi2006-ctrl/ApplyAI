@@ -16,6 +16,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AnalysisProvider } from "@/context/AnalysisContext";
 import { HistoryProvider } from "@/context/HistoryContext";
+import { TrackerProvider } from "@/context/TrackerContext";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -28,6 +29,9 @@ function RootLayoutNav() {
       <Stack.Screen name="analyzing" />
       <Stack.Screen name="results" />
       <Stack.Screen name="history" />
+      <Stack.Screen name="tracker" />
+      <Stack.Screen name="rewrite" />
+      <Stack.Screen name="interview" />
     </Stack>
   );
 }
@@ -54,11 +58,13 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <GestureHandlerRootView style={{ flex: 1 }}>
             <KeyboardProvider>
-              <HistoryProvider>
-                <AnalysisProvider>
-                  <RootLayoutNav />
-                </AnalysisProvider>
-              </HistoryProvider>
+              <TrackerProvider>
+                <HistoryProvider>
+                  <AnalysisProvider>
+                    <RootLayoutNav />
+                  </AnalysisProvider>
+                </HistoryProvider>
+              </TrackerProvider>
             </KeyboardProvider>
           </GestureHandlerRootView>
         </QueryClientProvider>

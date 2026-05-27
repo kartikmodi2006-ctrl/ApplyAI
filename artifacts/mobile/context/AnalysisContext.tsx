@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState } from "react";
 
 export interface AnalysisResult {
   matchScore: number;
+  matchGrade: string;
   atsScore: number;
   strengthScore: number;
   verdict: string;
@@ -11,6 +12,9 @@ export interface AnalysisResult {
   criticalGaps: string[];
   quickWins: string[];
   rewrittenSummary: string;
+  salaryMin?: number;
+  salaryMax?: number;
+  seniority?: string;
 }
 
 interface AnalysisContextValue {

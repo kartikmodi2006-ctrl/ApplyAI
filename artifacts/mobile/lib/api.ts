@@ -25,3 +25,29 @@ export async function generateCoverLetter(jobDesc: string, resume: string, stren
   }
   return res.json();
 }
+
+export async function rewriteBullets(bullets: string, jobDesc: string, missingKeywords: string[]) {
+  const res = await fetch(`${BASE}/api/rewrite-bullets`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ bullets, jobDesc, missingKeywords }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error((err as any).error ?? "Rewrite failed");
+  }
+  return res.json();
+}
+
+export async function getInterviewPrep(jobDesc: string, resume: string, strengths: string[], gaps: string[]) {
+  const res = await fetch(`${BASE}/api/interview-prep`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jobDesc, resume, strengths, gaps }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error((err as any).error ?? "Interview prep failed");
+  }
+  return res.json();
+}
