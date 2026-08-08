@@ -268,10 +268,6 @@ export default function SettingsScreen() {
             onPress={handleClearAll}
           />
         </View>
-
-        <Text style={[styles.footer, { color: colors.mutedForeground }]}>
-          ApplyAI uses Replit AI Integrations to power all AI features. Charges are billed to your Replit account credits.
-        </Text>
       </ScrollView>
     </View>
   );

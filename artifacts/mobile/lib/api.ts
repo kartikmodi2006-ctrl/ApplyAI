@@ -1,4 +1,4 @@
-const BASE = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
+const BASE = "http://localhost:3000";
 
 export async function analyzeMatch(jobDesc: string, resume: string) {
   const res = await fetch(`${BASE}/api/analyze`, {

@@ -9,8 +9,6 @@ import pRetry, { AbortError } from "p-retry";
  * processing multiple items through an LLM or external API.
  *
  * USAGE:
- * ```typescript
- * import { batchProcess, isRateLimitError } from "./replit_integrations/batch";
  *
  * const results = await batchProcess(
  *   artworks,
